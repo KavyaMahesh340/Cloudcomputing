@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum CourtType {
+  INDOOR
+  OUTDOOR
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum MatchRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+enum MatchStatus {
+  UPCOMING
+  COMPLETED
+  CANCELLED
+}
+
+enum NotificationType {
+  MATCH_REQUEST
+  MATCH_ACCEPTED
+  MATCH_REJECTED
+  BOOKING_CONFIRMED
+  BOOKING_CANCELLED
+  UPCOMING_MATCH
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  isReported   Boolean  @default(false)
+  reportReason String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile              PlayerProfile?
+  bookings             CourtBooking[]
+  sentMatchRequests    MatchRequest[] @relation("SentRequests")
+  receivedMatchRequests MatchRequest[] @relation("ReceivedRequests")
+  matchesAsPlayer1     Match[]        @relation("Player1Matches")
+  matchesAsPlayer2     Match[]        @relation("Player2Matches")
+  notifications        Notification[]
+
+  @@map("Users")
+}
+
+model Sport {
+  id          String   @id @default(uuid())
+  name        String   @unique // "Tennis" or "Table Tennis"
+  description String?
+  createdAt   DateTime @default(now())
+
+  profiles PlayerProfile[]
+  courts   Court[]
+  matches  Match[]
+
+  @@map("Sports")
+}
+
+model PlayerProfile {
+  id                   String     @id @default(uuid())
+  userId               String     @unique
+  fullName             String
+  avatarUrl            String?
+  age                  Int?
+  location             String
+  latitude             Float?
+  longitude            Float?
+  preferredSportId     String
+  skillLevel           SkillLevel @default(BEGINNER)
+  playingAvailability  String     // e.g. "Weekends, Evenings"
+  preferredPlayingTime String     // e.g. "18:00 - 20:00"
+  bio                  String?
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  user           User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredSport Sport @relation(fields: [preferredSportId], references: [id])
+
+  @@index([location])
+  @@index([preferredSportId, skillLevel])
+  @@map("PlayerProfiles")
+}
+
+model Court {
+  id          String    @id @default(uuid())
+  name        String
+  sportId     String
+  address     String
+  city        String
+  latitude    Float
+  longitude   Float
+  courtType   CourtType @default(OUTDOOR)
+  pricePerHour Float?
+  contactInfo String?
+  isSample    Boolean   @default(true)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  sport        Sport               @relation(fields: [sportId], references: [id])
+  facilities   CourtFacility[]
+  availability CourtAvailability[]
+  bookings     CourtBooking[]
+  matches      Match[]
+
+  @@index([city, sportId])
+  @@index([isActive])
+  @@map("Courts")
+}
+
+model CourtFacility {
+  id        String   @id @default(uuid())
+  courtId   String
+  name      String   // e.g. "Floodlights", "Parking", "Locker Rooms", "Equipment Rental"
+  createdAt DateTime @default(now())
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@map("CourtFacilities")
+}
+
+model CourtAvailability {
+  id        String   @id @default(uuid())
+  courtId   String
+  dayOfWeek Int      // 0 = Sunday .. 6 = Saturday
+  startTime String   // "06:00"
+  endTime   String   // "22:00"
+  createdAt DateTime @default(now())
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@unique([courtId, dayOfWeek, startTime])
+  @@map("CourtAvailability")
+}
+
+model CourtBooking {
+  id          String        @id @default(uuid())
+  courtId     String
+  userId      String
+  bookingDate String        // YYYY-MM-DD
+  timeSlot    String        // e.g. "18:00-19:00"
+  status      BookingStatus @default(CONFIRMED)
+  isDemo      Boolean       @default(true)
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  court Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Prevents double booking at database level for active slots
+  @@index([courtId, bookingDate, timeSlot])
+  @@index([userId])
+  @@map("CourtBookings")
+}
+
+model MatchRequest {
+  id           String             @id @default(uuid())
+  senderId     String
+  receiverId   String
+  proposedDate String?
+  proposedTime String?
+  message      String?
+  status       MatchRequestStatus @default(PENDING)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  sender   User @relation("SentRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@map("MatchRequests")
+}
+
+model Match {
+  id          String      @id @default(uuid())
+  player1Id   String
+  player2Id   String
+  sportId     String
+  courtId     String?
+  matchDate   String      // YYYY-MM-DD
+  matchTime   String      // e.g. "18:00"
+  status      MatchStatus @default(UPCOMING)
+  notes       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  player1 User   @relation("Player1Matches", fields: [player1Id], references: [id], onDelete: Cascade)
+  player2 User   @relation("Player2Matches", fields: [player2Id], references: [id], onDelete: Cascade)
+  sport   Sport  @relation(fields: [sportId], references: [id])
+  court   Court? @relation(fields: [courtId], references: [id], onDelete: SetNull)
+
+  @@index([player1Id])
+  @@index([player2Id])
+  @@map("Matches")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("Notifications")
+}
