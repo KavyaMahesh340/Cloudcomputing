@@ -3,26 +3,27 @@ import { Link } from 'react-router-dom';
 import { Users, MapPin, Trophy, CalendarCheck, Bell, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
+import { MOCK_BOOKINGS, MOCK_COURTS, MOCK_MATCHES, MOCK_NOTIFICATIONS, MOCK_PLAYERS, MOCK_REQUESTS } from '../lib/mockData';
 import { Court, CourtBooking, Match, MatchRequest, Notification, PlayerProfile } from '../types';
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const [players, setPlayers] = useState<PlayerProfile[]>([]);
-  const [courts, setCourts] = useState<Court[]>([]);
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [requests, setRequests] = useState<MatchRequest[]>([]);
-  const [bookings, setBookings] = useState<CourtBooking[]>([]);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [players, setPlayers] = useState<PlayerProfile[]>(MOCK_PLAYERS.slice(0, 3));
+  const [courts, setCourts] = useState<Court[]>(MOCK_COURTS.slice(0, 3));
+  const [matches, setMatches] = useState<Match[]>(MOCK_MATCHES);
+  const [requests, setRequests] = useState<MatchRequest[]>(MOCK_REQUESTS);
+  const [bookings, setBookings] = useState<CourtBooking[]>(MOCK_BOOKINGS);
+  const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS);
 
   useEffect(() => {
     Promise.all([
-      api.get('/players').then((r) => setPlayers(r.data.players.slice(0, 3))),
-      api.get('/courts').then((r) => setCourts(r.data.courts.slice(0, 3))),
-      api.get('/matches').then((r) => setMatches(r.data.matches.filter((m: Match) => m.status === 'UPCOMING').slice(0, 3))),
-      api.get('/matches/requests').then((r) => setRequests(r.data.received.filter((req: MatchRequest) => req.status === 'PENDING'))),
-      api.get('/bookings').then((r) => setBookings(r.data.bookings.slice(0, 3))),
-      api.get('/notifications').then((r) => setNotifications(r.data.notifications.slice(0, 4))),
-    ]).catch(console.error);
+      api.get('/players').then((r) => r.data.players?.length && setPlayers(r.data.players.slice(0, 3))),
+      api.get('/courts').then((r) => r.data.courts?.length && setCourts(r.data.courts.slice(0, 3))),
+      api.get('/matches').then((r) => r.data.matches?.length && setMatches(r.data.matches.filter((m: Match) => m.status === 'UPCOMING').slice(0, 3))),
+      api.get('/matches/requests').then((r) => r.data.received?.length && setRequests(r.data.received.filter((req: MatchRequest) => req.status === 'PENDING'))),
+      api.get('/bookings').then((r) => r.data.bookings?.length && setBookings(r.data.bookings.slice(0, 3))),
+      api.get('/notifications').then((r) => r.data.notifications?.length && setNotifications(r.data.notifications.slice(0, 4))),
+    ]).catch(() => {});
   }, []);
 
   return (

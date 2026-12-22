@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Search, Send, MapPin, Clock } from 'lucide-react';
 import { api } from '../lib/api';
+import { MOCK_PLAYERS, MOCK_SPORTS } from '../lib/mockData';
 import { PlayerProfile, Sport } from '../types';
 
 export function PlayersPage() {
-  const [players, setPlayers] = useState<PlayerProfile[]>([]);
-  const [sports, setSports] = useState<Sport[]>([]);
+  const [players, setPlayers] = useState<PlayerProfile[]>(MOCK_PLAYERS);
+  const [sports, setSports] = useState<Sport[]>(MOCK_SPORTS);
   const [search, setSearch] = useState('');
   const [sportId, setSportId] = useState('');
   const [skillLevel, setSkillLevel] = useState('');

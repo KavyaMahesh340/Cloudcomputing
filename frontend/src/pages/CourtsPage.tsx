@@ -3,13 +3,14 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Search, MapPin, DollarSign, Phone, Calendar } from 'lucide-react';
 import { api } from '../lib/api';
+import { MOCK_COURTS, MOCK_SPORTS } from '../lib/mockData';
 import { Court, Sport } from '../types';
 import { useNavigate } from 'react-router-dom';
 
 export function CourtsPage() {
   const navigate = useNavigate();
-  const [courts, setCourts] = useState<Court[]>([]);
-  const [sports, setSports] = useState<Sport[]>([]);
+  const [courts, setCourts] = useState<Court[]>(MOCK_COURTS);
+  const [sports, setSports] = useState<Sport[]>(MOCK_SPORTS);
   const [search, setSearch] = useState('');
   const [sportId, setSportId] = useState('');
   const [courtType, setCourtType] = useState('');
