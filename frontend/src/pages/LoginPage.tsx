@@ -76,6 +76,16 @@ export function LoginPage() {
           >
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEmail('demo@courtmate.app');
+              setPassword('Password123!');
+            }}
+            className="w-full py-2.5 bg-slate-100 text-slate-700 font-medium rounded-lg hover:bg-slate-200 transition-colors text-sm"
+          >
+            Use Demo Account (demo@courtmate.app)
+          </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-600">
